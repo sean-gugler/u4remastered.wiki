@@ -59,7 +59,7 @@ Game design further dictates that the second call be skipped if the first call e
 ## Fix
 After the routine determines there is a moongate, it is committed to teleporting and we know it must exit with JMP instead of RTS. The next step, which determines whether it is a gate-to-gate jump or entry into a shrine, can be re-written to use 3 fewer bytes, making room for the stack pop.
 
-Since not every phase pair is possible (Trammel is never 5 when Felucca is 7, for example), we find that `Trammel * 2 + Felucca == 12` if and only if both are 4.
+Since not every phase pair is possible (Trammel is never 3 when Felucca is 6, for example), we find that `Trammel * 2 + Felucca == 12` if and only if both are 4.
 ```
 ORIGINAL
 .C:867b  A5 22       LDA $22    ;moon_phase_trammel
@@ -136,7 +136,7 @@ In a dungeon room, all players must use the "same exit". It is not allowed for o
 ## Analysis
 Rejecting a move means "aborting" the command routine. Instead of RTS, which would allow the caller to proceed with the rest of the logic for that command, the rejection pops the return address off the stack and jumps directly to the command's end.
 
-However, the combat movement handler at $7838 is not entered via JSR, and does not exit via RTS at any time. It has multiple exit points for various conditions such as "SLOW PROGRESS", normal movement, or fleeing; each exits by JMP $7133 (combat_cmd_done). It is therefore unnecessary and incorrect for the abort to pop anything off the stack. Possibly this logic was leftover from an earlier draft, in which the message display portion may once have been a JSR subroutine, but this is not the case in the final retail edition.
+However, the combat movement handler at $7838 is not entered via JSR, and does not exit via RTS at any time. It has multiple exit points for various conditions such as "SLOW PROGRESS", normal movement, or fleeing. Each one exits by JMP $7133 (combat_cmd_done). It is therefore unnecessary and incorrect for the abort to pop anything off the stack. Possibly this logic was leftover from an earlier draft, in which the message display may once have been a JSR subroutine, but this is not the case in the final retail edition.
 ```
 .C:7918  68          PLA
 .C:7919  68          PLA
@@ -333,12 +333,12 @@ This is clearly a clerical error. Register Y is mistakenly assigned a literal va
 ```
 src/patchedgame/use_brittania.s
 	lda #$07
-	sta $6a
+	sta $6a    ;correct
 @next_virtue:
 	ldy #$6a   ;MISTAKE
 	lda #$10
 	jsr inc_virtue
-	dec $6a
+	dec $6a    ;correct
 	bpl @next_virtue
 ```
 This error was present in the retail code, it was not introduced by the reconstructed source module.
@@ -393,7 +393,7 @@ src/talk/talk.json
 Casting this spell when the player is already at the bottom level of a dungeon allocates memory on the stack that it does not release. Eventually the stack may run out of space, resulting in a crash.
 
 ## Analysis
-All exit conditions from this command handler lead to either JMP $4EB9 (failed) or JMP $41A7 (done), except in the case identified above in which JSR $4EB9 is erroneously used.
+All exit conditions from this command handler lead to either JMP $41A7 (done) or JMP $4EB9 (failed), except in the case identified above in which JSR $4EB9 is erroneously used.
 
 This seems like another simple clerical error.
 
@@ -414,7 +414,7 @@ When fighting against non-monsters, such as townsfolk or guards, their strength 
 * Beggars are as tough as liches
 
 ## Analysis
-For non-monster types, calculation of the index into the strength data table is missing a divide-by-two.
+For non-monster foes, calculation of the index into the strength data table is missing a divide-by-two.
 ```
 Wrong:  (TYPE & $1F)     + $24
 Right:  (TYPE & $1F) / 2 + $24
@@ -484,10 +484,10 @@ We need to insert an LSR instruction to divide by 2. If we can guarantee that th
 # LOGIC: buy-back prices are somewhat inconsistent
 
 ## Symptom
-Most things can be sold for half their buy value, but some sell for less. Maces in particular have no resell value at all. 
+Most things can be sold for half their buy value, but some sell for less. Maces in particular have no resale value at all. 
 
 ## Analysis
-This is a debatable fix. The wording in the printed manual strongly suggests that the erratic values were discovered during testing, but rather than change the code to make the formula consistent, they instead accepted it as flavor for world-building and edited the lore to account for it:
+This is a debatable fix. The wording in the printed manual strongly suggests that the erratic values were discovered during testing, but rather than change the code to make the formula consistent, they instead embraced it as flavor for world-building and edited the lore to account for it:
 > The weapon shops also offer liberal trade-ins on used equipment, although if thy axe is greatly notched from battle, do not expect much for it.
 > — _The History of Brittania as told by Kyle the Younger_
 
@@ -521,7 +521,7 @@ Fortuitously, all items in the armour shop have the same sale value for both var
 # BROKEN: Healer shop spells should invert view
 
 ## Symptom
-In most circumstances, a spell cast will invert the main view of the display as a visual effect, whether the spell is cast by the player or a monster. When shopkeeper healers cast purchased spells though, the sound is heard but the display does not invert.
+In most circumstances, a spell cast will invert the main view of the display as a visual effect, whether the spell is cast by the player or a monster. When shop healers cast purchased spells, the sound is heard but the display does not invert.
 
 ## Analysis
 The code does attempt to invert the view. However, the wrong area of memory is bit-inverted for the duration of the spell. The graphics table providing addresses for each bitmap line is consulted for the LO byte twice, instead of LO and HI. Character row 1 begins at $2140 (HI=21, LO=40) but the inversion routine mis-calculates it as $4040 (LO LO). It adds 8 to begin in column 1; so instead of inverting bytes in screen space ($2148 - $3AF7) it affects program space ($4048 - $59F7).
@@ -563,7 +563,7 @@ Status code 'A' might be a relic from an earlier design when the opposite of Sle
 
 In the final design, status 'A' has no meaning. Such a player is neither dead nor alive; the subroutine that checks "is alive" looks explicitly for status 'G', 'S', or 'P'. That player cannot be hurt because damage routines only affect alive players. They don't even appear in combat because only alive players are placed on the field. Neither will the presence of a zombie prevent a TPK (total party kill) event, since that code also checks if any players are alive.
 
-The zombie player cannot be brought back to normal by any mundane magic; the spells for "Awake", "Cure", and "Resurrect" only affect 'S', 'P', and 'D' status, respectively. Only a visit to Lord British will restore this player to status 'G', since that routine affects all players except those that are dead (status 'D') ... and zombies are not dead.
+The zombie player cannot be brought back to normal by any mundane magic; the spells for "Awake", "Cure", and "Resurrect" check for 'S', 'P', and 'D' status, respectively. Only a visit to Lord British will restore this player to status 'G', since that routine affects all players except those that are dead (status 'D') ... and zombies are not dead.
 
 ## Fix
 The inn should replace 'S' status with 'G' instead of 'A'. This is simple to achieve with a 1-byte patch.
@@ -595,3 +595,34 @@ OLD:    .byte $b0, $c0, $f0, $f0, $f0, $f0, $f0, $f0 [...]
 
 NEW:    .byte $b0, $c0, $f0, $f0, $10, $10, $10, $10 [...]
 ```
+
+***
+# DISCARDED: Auto-resurrect the main player
+
+## Symptom
+If you ask Lord British for health, and your main player (first slot) is dead, Lord British does not resurrect you. Yet there is code to suggest he should.
+
+## Analysis
+It is unclear whether this code was deliberately abandoned or accidentally neglected. Either way, it is dormant and impossible to reach.
+```
+$8812: A9 01       LDA #$01
+$8814: 85 54       STA currplayer
+$8816: 20 2D 08    JSR j_get_stats_ptr
+$8819: A0 45       LDY #$45      ; <--- what?
+$881B: B1 7E       LDA (ptr),Y
+$881D: C9 C4       CMP #'D'
+$881F: D0 3C       BNE @alive
+$8821: A9 C7       LDA #'G'
+$8823: 91 7E       STA (ptr),Y
+$8825: 20 30 08    JSR j_printname
+$8828: 20 21 08    JSR j_primm
+$882B: [...]       .BYTE "THOU SHALT LIVE AGAIN!"
+```
+The index value $45 makes no sense. It points to the 6th letter of the player name in the 3rd slot. It should instead be $12 to point to the status of player 1. Imagination fails me to understand how $45 ended up there.
+
+This code is unreachable without cheating because the name of player 3 can never coincidentally have a 'D' as the 6th letter. None of the recruitable characters have a 'D' there. The only name you have arbitrary control over is slot 1, and the game prohibits reordering to move that player out of that slot. If however you were to use a saved game editor and put a "RICARDO" in slot 3, asking Lord British for HEALING would change his name to "RICARGO" and display the above message using the player name from slot 1, without actually resurrecting anyone.
+
+I'm inclined to believe this feature was deliberately abandoned. There is evidence of other abandoned or unfinished messages in the code, such as the unused "GO AWAY!" response when talking with a hostile or reluctant NPC. Since resurrection can be purchased at any healer for a reasonable price that can be earned with roughly six combat victories, it doesn't seem necessary to re-balance the game by reviving or repairing this feature.
+
+## Fix
+Declined. Left as is.

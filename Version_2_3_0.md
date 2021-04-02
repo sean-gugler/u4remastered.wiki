@@ -409,7 +409,7 @@ The correct fix is a one-byte patch to replace JSR with JMP.
 
 ## Symptom
 When fighting against non-monsters, such as townsfolk or guards, their strength data is wrong. For some foe types it's not off by much, but in others the difference is dramatic:
-* Toughness of paladins and shepards are swapped
+* Toughness of paladins and shepherds are swapped
 * Children and jesters are as tough as cyclops
 * Beggars are as tough as liches
 

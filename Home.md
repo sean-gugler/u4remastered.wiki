@@ -14,7 +14,7 @@ I had invested dozens of hours and was more than halfway through the game ... al
 
 Eventually I came back to it. I figured I had run afoul of some weird bug that nobody ever noticed, or maybe some flaw in the emulator itself. So when a new version of VICE was released, I tried again. Once again made it more than halfway through the game and—you guessed it—crashed. Different place in the world, different progression, different character spec, but the same old frustration as before; can't resume because it just consistently crashes every time I try.
 
-My eyes narrowed. Now I was determined to push through.
+My eyes narrowed. Now I was determined to push through. After all, VICE comes with a built-in debugger....
 
 Like Alice and her rabbit hole, my curiosity and naïveté propelled me to investigate whether I could hack my way around this minor hurdle, completely unaware of the Wonderland that awaited me once I embarked upon this journey. The fascination with uncovering multiple decades-old flaws—and more amazingly, finding in myself the power to repair them—sent a jolt of excitement through my every nerve. I had stumbled upon the quest behind the quest: to become the Dungeon Master himself, the Wizard of Oz, Neo from the Matrix. To solve the puzzles not planted by the maker for discovery, but by the maker's maker.
 

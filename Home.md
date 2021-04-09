@@ -2,6 +2,8 @@
 
 Greetings, traveler! Here you will find the most bug-free edition of Ultima IV for the Commodore 64 ever known. May you enjoy the experience such as it was always meant to be.
 
+Download the playable disk image at https://github.com/sean-gugler/u4remastered/releases/
+
 This release would not have been possible without the incredible work done by those who came before me. All credit to MagerValp and Genesis Project where due. My improvements are mere inches on top of their miles.
 
 # What have I done?
